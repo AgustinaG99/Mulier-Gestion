@@ -1,6 +1,10 @@
+using Microsoft.EntityFrameworkCore;
+using Mulier.Web.Data;
 using Mulier.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContextFactory<MulierDbContext>(options =>
+    options.UseSqlite("Data Source=mulier.db"));
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
