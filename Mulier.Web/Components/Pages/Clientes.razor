@@ -1,3 +1,6 @@
+@using Mulier.Web.Data
+@inject IDbContextFactory<MulierDbContext> DbFactory
+@using Microsoft.EntityFrameworkCore
 @page "/clientes"
 @using Mulier.Web.Models
 
@@ -76,16 +79,34 @@ else
     private Cliente cliente = new Cliente();
     private List<Cliente> clientes = new();
 
-    private void GuardarCliente()
+private async Task GuardarCliente()
+{
+    if (string.IsNullOrWhiteSpace(cliente.Nombre) ||
+        string.IsNullOrWhiteSpace(cliente.Apellido))
     {
-        if (string.IsNullOrWhiteSpace(cliente.Nombre) ||
-            string.IsNullOrWhiteSpace(cliente.Apellido))
-        {
-            return;
-        }
-
-        clientes.Add(cliente);
-
-        cliente = new Cliente();
+        return;
     }
+
+    await using var db = await DbFactory.CreateDbContextAsync();
+
+    db.Clientes.Add(cliente);
+    await db.SaveChangesAsync();
+
+    cliente = new Cliente();
+    await CargarClientes();
+}
+private async Task CargarClientes()
+{
+    await using var db = await DbFactory.CreateDbContextAsync();
+
+    clientes = await db.Clientes
+        .AsNoTracking()
+        .OrderBy(c => c.Apellido)
+        .ThenBy(c => c.Nombre)
+        .ToListAsync();
+}
+protected override async Task OnInitializedAsync()
+{
+    await CargarClientes();
+}
 }
